@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Gaming-Releases</title>
+<style>
+  :root {
+    --bg: #111318; --panel: #1a1d24; --panel2: #232731; --text: #e8eaf0; --muted: #9aa1b1;
+    --accent: #5aa9ff; --line: #2e3340;
+    --release: #3fb950; --beta: #d29922; --alpha: #f0883e; --playtest: #a371f7;
+    --demo: #39c5cf; --ankuendigung: #5aa9ff; --news: #8b949e;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg);
+           border-bottom: 1px solid var(--line); padding: 10px 14px; }
+  .kopf { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; max-width: 1200px; margin: 0 auto; }
+  h1 { font-size: 19px; margin: 0; }
+  .stand { color: var(--muted); font-size: 13px; }
+  .filter { max-width: 1200px; margin: 8px auto 0; display: grid; gap: 8px;
+            grid-template-columns: 2fr 1fr 1fr 1fr; }
+  .filter input, .filter select { width: 100%; padding: 8px 10px; border-radius: 8px;
+            border: 1px solid var(--line); background: var(--panel); color: var(--text); font-size: 15px; }
+  .chips { max-width: 1200px; margin: 8px auto 0; display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { border: 1px solid var(--line); background: var(--panel); color: var(--text);
+          padding: 5px 11px; border-radius: 999px; cursor: pointer; font-size: 14px; user-select: none; }
+  .chip[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #0b0d12; font-weight: 600; }
+  .chip .n { opacity: .7; font-size: 12px; margin-left: 3px; }
+  .genres { max-height: 0; overflow: hidden; transition: max-height .2s; }
+  .genres.offen { max-height: 600px; }
+  .leiste { max-width: 1200px; margin: 8px auto 0; display: flex; justify-content: space-between;
+            align-items: center; gap: 8px; color: var(--muted); font-size: 13px; flex-wrap: wrap; }
+  .leiste button { background: none; border: 1px solid var(--line); color: var(--text);
+            border-radius: 8px; padding: 4px 10px; cursor: pointer; font-size: 13px; }
+  main { max-width: 1200px; margin: 0 auto; padding: 14px; display: grid; gap: 12px;
+         grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); }
+  .karte { background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+           overflow: hidden; display: flex; flex-direction: column; }
+  .bild { aspect-ratio: 460 / 215; background: var(--panel2) center/cover no-repeat; position: relative; }
+  .art { position: absolute; left: 8px; top: 8px; padding: 2px 9px; border-radius: 6px;
+         font-size: 12px; font-weight: 700; color: #0b0d12; text-transform: uppercase; letter-spacing: .3px; }
+  .datum { position: absolute; right: 8px; top: 8px; padding: 2px 8px; border-radius: 6px;
+           font-size: 12px; background: rgba(0,0,0,.72); color: #fff; }
+  .inhalt { padding: 10px 12px 12px; display: flex; flex-direction: column; gap: 5px; flex: 1; }
+  .name { font-weight: 700; font-size: 16px; margin: 0; }
+  .wer { color: var(--muted); font-size: 13px; }
+  .text { font-size: 13px; color: #c5cad6; display: -webkit-box; -webkit-line-clamp: 3;
+          -webkit-box-orient: vertical; overflow: hidden; }
+  .tags { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tag { font-size: 12px; background: var(--panel2); border-radius: 5px; padding: 1px 7px; color: #c5cad6; }
+  .links { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; padding-top: 6px; }
+  .links a { text-decoration: none; font-size: 13px; padding: 5px 10px; border-radius: 7px;
+             background: var(--panel2); color: var(--text); border: 1px solid var(--line); }
+  .links a.yt { border-color: #c4302b; }
+  .links a.steam { border-color: #66c0f4; }
+  .quelle { font-size: 12px; color: var(--muted); }
+  .leer { grid-column: 1 / -1; text-align: center; color: var(--muted); padding: 40px 10px; }
+  .mehr { grid-column: 1 / -1; justify-self: center; }
+  .mehr button { background: var(--panel); color: var(--text); border: 1px solid var(--line);
+                 padding: 10px 22px; border-radius: 10px; cursor: pointer; font-size: 15px; }
+  footer { max-width: 1200px; margin: 10px auto 30px; padding: 0 14px; color: var(--muted); font-size: 12px; }
+  @media (max-width: 720px) {
+    header { position: static; }
+    .filter { grid-template-columns: 1fr 1fr; }
+    .filter .suche { grid-column: 1 / -1; }
+    main { padding: 10px; grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="kopf">
+    <h1>🎮 Gaming-Releases</h1>
+    <span class="stand" id="stand">lädt …</span>
+  </div>
+  <div class="filter">
+    <input class="suche" id="suche" type="search" placeholder="Suchen: Spiel, Entwickler, Publisher …">
+    <select id="zeitraum" title="Zeitraum">
+      <option value="alle">Alle Termine</option>
+      <option value="7">Nächste 7 Tage</option>
+      <option value="30" selected>Nächste 30 Tage</option>
+      <option value="90">Nächste 3 Monate</option>
+      <option value="365">Nächstes Jahr</option>
+      <option value="neu">Letzte 14 Tage (neu)</option>
+      <option value="offen">Ohne festes Datum</option>
+    </select>
+    <select id="plattform" title="Plattform"><option value="">Alle Plattformen</option></select>
+    <select id="sortierung" title="Sortierung">
+      <option value="datum">Nach Datum</option>
+      <option value="beliebt">Beliebteste zuerst</option>
+      <option value="neu">Zuletzt gefunden</option>
+      <option value="name">Nach Name</option>
+    </select>
+  </div>
+  <div class="chips" id="arten"></div>
+  <div class="leiste">
+    <span id="treffer"></span>
+    <span>
+      <button id="genreKnopf" aria-expanded="false">Genres ▾</button>
+      <button id="zuruecksetzen">Filter zurücksetzen</button>
+    </span>
+  </div>
+  <div class="chips genres" id="genres"></div>
+</header>
+<main id="liste"></main>
+<footer>
+  Daten automatisch gesammelt aus Steam, News-Seiten (z. B. Alpha Beta Gamer, Gematsu, MassivelyOP, GameStar)
+  und YouTube-Kanälen der Publisher. Alle Angaben ohne Gewähr, Termine können sich ändern.
+  Private Übersicht, keine Verbindung zu Valve/Steam oder den genannten Seiten. Bilder und Marken gehören ihren Eigentümern.
+</footer>
+
+<script src="data.js"></script>
+<script>
+(function () {
+  "use strict";
+  var DATEN = window.GAMING_DATEN || { aktualisiert: null, eintraege: [] };
+  DATEN.eintraege = (DATEN.eintraege || []).filter(function (e) { return e && e.name; });
+  var ARTEN = [
+    ["release", "Release"], ["beta", "Beta"], ["alpha", "Alpha"], ["playtest", "Playtest"],
+    ["demo", "Demo"], ["ankuendigung", "Ankündigung"], ["news", "News"]
+  ];
+  var FARBE = { release: "--release", beta: "--beta", alpha: "--alpha", playtest: "--playtest",
+                demo: "--demo", ankuendigung: "--ankuendigung", news: "--news" };
+  var SEITE = 60;
+  var zustand = { arten: {}, genres: {}, anzahl: SEITE };
+  var $ = function (id) { return document.getElementById(id); };
+  var heute = new Date(); heute.setHours(0, 0, 0, 0);
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function sichereUrl(u) { return /^https?:\/\//i.test(u || "") ? u : ""; }
+  function tag(d) { var x = new Date(d + "T00:00:00"); return isNaN(x) ? null : x; }
+  function datumText(e) {
+    if (e.datum) {
+      var d = tag(e.datum);
+      if (d) return d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
+    }
+    return e.datum_text || "Termin offen";
+  }
+
+  // Zähler für Chips
+  var artZahl = {}, genreZahl = {}, plattformen = {};
+  DATEN.eintraege.forEach(function (e) {
+    artZahl[e.art] = (artZahl[e.art] || 0) + 1;
+    (e.genres || []).forEach(function (g) { genreZahl[g] = (genreZahl[g] || 0) + 1; });
+    (e.plattformen || []).forEach(function (p) { plattformen[p] = true; });
+  });
+
+  function chip(text, n, an, klick) {
+    var b = document.createElement("button");
+    b.className = "chip"; b.setAttribute("aria-pressed", an ? "true" : "false");
+    b.innerHTML = esc(text) + (n != null ? '<span class="n">' + n + "</span>" : "");
+    b.onclick = klick; return b;
+  }
+  function baueChips() {
+    var a = $("arten"); a.innerHTML = "";
+    ARTEN.forEach(function (x) {
+      if (!artZahl[x[0]]) return;
+      a.appendChild(chip(x[1], artZahl[x[0]], !!zustand.arten[x[0]], function () {
+        zustand.arten[x[0]] = !zustand.arten[x[0]]; neu();
+      }));
+    });
+    var g = $("genres"); g.innerHTML = "";
+    Object.keys(genreZahl).sort(function (x, y) { return genreZahl[y] - genreZahl[x]; }).forEach(function (name) {
+      g.appendChild(chip(name, genreZahl[name], !!zustand.genres[name], function () {
+        zustand.genres[name] = !zustand.genres[name]; neu();
+      }));
+    });
+    var aktiv = Object.keys(zustand.genres).filter(function (k) { return zustand.genres[k]; }).length;
+    $("genreKnopf").textContent = "Genres" + (aktiv ? " (" + aktiv + ")" : "") + " ▾";
+  }
+  Object.keys(plattformen).sort().forEach(function (p) {
+    var o = document.createElement("option"); o.value = p; o.textContent = p; $("plattform").appendChild(o);
+  });
+
+  function passt(e) {
+    var arten = Object.keys(zustand.arten).filter(function (k) { return zustand.arten[k]; });
+    if (arten.length && arten.indexOf(e.art) < 0) return false;
+    var genres = Object.keys(zustand.genres).filter(function (k) { return zustand.genres[k]; });
+    if (genres.length && !(e.genres || []).some(function (g) { return genres.indexOf(g) >= 0; })) return false;
+    var pf = $("plattform").value;
+    if (pf && (e.plattformen || []).indexOf(pf) < 0) return false;
+    var q = $("suche").value.trim().toLowerCase();
+    if (q) {
+      var heu = [e.name, e.beschreibung, (e.entwickler || []).join(" "), (e.publisher || []).join(" "),
+                 (e.genres || []).join(" "), e.quelle_name].join(" ").toLowerCase();
+      if (q.split(/\s+/).some(function (w) { return heu.indexOf(w) < 0; })) return false;
+    }
+    var z = $("zeitraum").value, d = e.datum ? tag(e.datum) : null;
+    if (z === "alle") return true;
+    if (z === "offen") return !d;
+    if (z === "neu") {
+      var gef = e.gefunden ? new Date(e.gefunden) : d;
+      var bezug = d && d <= heute ? d : gef;
+      return !!bezug && (heute - bezug) / 864e5 <= 14 && (heute - bezug) >= -864e5;
+    }
+    var tage = parseInt(z, 10);
+    if (!d) return e.art !== "release" && e.gefunden && (heute - new Date(e.gefunden)) / 864e5 <= 14;
+    var diff = (d - heute) / 864e5;
+    return diff >= 0 && diff <= tage;
+  }
+
+  function sortiere(l) {
+    var s = $("sortierung").value;
+    return l.sort(function (a, b) {
+      if (s === "name") return a.name.localeCompare(b.name, "de");
+      if (s === "beliebt" && (a.rang || b.rang) && a.rang !== b.rang)
+        return (a.rang || 1e9) - (b.rang || 1e9);
+      if (s === "neu") return String(b.gefunden || "").localeCompare(String(a.gefunden || ""));
+      var da = a.datum || "9999", db = b.datum || "9999";
+      return da === db ? a.name.localeCompare(b.name, "de") : da.localeCompare(db);
+    });
+  }
+
+  function karte(e) {
+    var farbe = "var(" + (FARBE[e.art] || "--news") + ")";
+    var artName = (ARTEN.filter(function (x) { return x[0] === e.art; })[0] || ["", e.art])[1];
+    var wer = [];
+    if ((e.entwickler || []).length) wer.push(e.entwickler.join(", "));
+    if ((e.publisher || []).length && (e.publisher || []).join() !== (e.entwickler || []).join())
+      wer.push("Publisher: " + e.publisher.join(", "));
+    var links = "";
+    var steam = sichereUrl(e.steam_url), tr = sichereUrl(e.trailer_url), q = sichereUrl(e.quelle_url);
+    // Trailer-Suche nur, wenn wir den Spielnamen sicher kennen (nicht bei normalen News-Überschriften)
+    var spielName = e.spiel || (e.quelle_name === "Steam" || /^(Alpha Beta Gamer|itch)/.test(e.quelle_name || "")
+                    ? e.name.split(/ [–-] /)[0] : "");
+    var trs = spielName ? "https://www.youtube.com/results?search_query=" +
+              encodeURIComponent(spielName + " trailer") : "";
+    if (tr) links += '<a class="yt" href="' + esc(tr) + '" target="_blank" rel="noopener">▶ Trailer</a>';
+    else if (trs) links += '<a class="yt" href="' + esc(trs) + '" target="_blank" rel="noopener">▶ Trailer suchen</a>';
+    if (steam) links += '<a class="steam" href="' + esc(steam) + '" target="_blank" rel="noopener">Steam</a>';
+    if (q && q !== steam) links += '<a href="' + esc(q) + '" target="_blank" rel="noopener">Quelle</a>';
+    var bild = sichereUrl(e.bild);
+    return '<article class="karte">' +
+      '<div class="bild"' + (bild ? ' style="background-image:url(\'' + esc(bild).replace(/'/g, "%27") + '\')"' : "") + '>' +
+        '<span class="art" style="background:' + farbe + '">' + esc(artName) + '</span>' +
+        '<span class="datum">' + esc(datumText(e)) + '</span></div>' +
+      '<div class="inhalt"><h2 class="name">' + esc(e.name) + '</h2>' +
+        (wer.length ? '<div class="wer">' + esc(wer.join(" · ")) + '</div>' : "") +
+        (e.beschreibung ? '<div class="text">' + esc(e.beschreibung) + '</div>' : "") +
+        '<div class="tags">' + (e.genres || []).map(function (g) { return '<span class="tag">' + esc(g) + '</span>'; }).join("") +
+          (e.plattformen || []).map(function (p) { return '<span class="tag">' + esc(p) + '</span>'; }).join("") + '</div>' +
+        '<div class="links">' + links + '</div>' +
+        '<div class="quelle">Quelle: ' + esc(e.quelle_name || "–") + '</div>' +
+      '</div></article>';
+  }
+
+  function zeichne() {
+    var l = sortiere(DATEN.eintraege.filter(passt));
+    $("treffer").textContent = l.length + " von " + DATEN.eintraege.length + " Einträgen";
+    var html = l.slice(0, zustand.anzahl).map(karte).join("");
+    if (!l.length) html = '<div class="leer">Nichts gefunden. Filter lockern oder „Alle Termine“ wählen.</div>';
+    if (l.length > zustand.anzahl) html += '<div class="mehr"><button id="mehrKnopf">Mehr anzeigen (' + (l.length - zustand.anzahl) + ' weitere)</button></div>';
+    $("liste").innerHTML = html;
+    var m = $("mehrKnopf"); if (m) m.onclick = function () { zustand.anzahl += SEITE; zeichne(); };
+  }
+  function neu() { zustand.anzahl = SEITE; baueChips(); zeichne(); }
+
+  ["suche", "zeitraum", "plattform", "sortierung"].forEach(function (id) {
+    $(id).addEventListener(id === "suche" ? "input" : "change", neu);
+  });
+  $("genreKnopf").onclick = function () {
+    var g = $("genres"), offen = !g.classList.contains("offen");
+    g.classList.toggle("offen", offen); this.setAttribute("aria-expanded", offen);
+  };
+  $("zuruecksetzen").onclick = function () {
+    zustand.arten = {}; zustand.genres = {}; $("suche").value = ""; $("plattform").value = "";
+    $("zeitraum").value = "30"; $("sortierung").value = "datum"; neu();
+  };
+  if (DATEN.aktualisiert) {
+    $("stand").textContent = "Stand: " + new Date(DATEN.aktualisiert).toLocaleString("de-DE",
+      { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) + " Uhr" +
+      ((DATEN.fehler || []).some(function (f) { return /^Steam/.test(f); }) ? " · Steam-Daten teils älter" : "");
+  } else { $("stand").textContent = "Noch keine Daten – bitte aktualisieren."; }
+  neu();
+})();
+</script>
+</body>
+</html>

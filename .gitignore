@@ -1,0 +1,7 @@
+__pycache__/
+*.bat
+vorschau/
+data.js
+data.json
+_site/
+alt.json
