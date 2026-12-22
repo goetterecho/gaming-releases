@@ -18,13 +18,14 @@ import time
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+from itertools import zip_longest
 from pathlib import Path
 
 ORDNER = Path(__file__).resolve().parent
 UA = {"User-Agent": "GamingReleasesViewer/0.1 (private Uebersicht)"}
 PAUSE_STEAM = 1.2          # Sekunden zwischen Steam-Anfragen (höflich bleiben)
-STEAM_SEITEN = 2           # je 1000 beliebte kommende Spiele
-STEAM_SUCHE_SEITEN = 30    # je 100 kommende Spiele nach Datum (ca. 4-6 Wochen voraus)
+STEAM_SUCHE_SEITEN = 40    # je 100 kommende Spiele nach Datum (ca. 4-5 Wochen voraus)
+STEAM_SUCHE_SCHRITT = 75   # Seiten überlappen, weil Steam zwischen den Seiten Plätze tauscht
 NEWS_TAGE = 30             # wie lange News-Einträge aufgehoben werden
 RELEASE_NACHLAUF_TAGE = 30 # erschienene Spiele noch so lange zeigen
 try:
@@ -111,18 +112,18 @@ KONTEXT = {"language": "german", "country_code": "DE"}
 
 
 def steam_kommende_ids():
-    ids = []
-    for seite in range(STEAM_SEITEN):
+    """Beliebte kommende Spiele. Nur Sortierung 12 (meist mit Termin) und 20 (meist ohne Termin) liefern
+    bei jedem Abruf dieselbe Liste; 10, 11 und 13 würfeln fast alles durch (gemessen 22.12.2026)."""
+    listen = []
+    for sortierung in (12, 20):
         r = steam_api("IStoreQueryService/Query", {
-            "query": {"start": seite * 1000, "count": 1000, "sort": 10,
+            "query": {"start": 0, "count": 1000, "sort": sortierung,
                       "filters": {"coming_soon_only": True, "type_filters": {"include_games": True}}},
             "context": KONTEXT})
-        neu = [i["appid"] for i in r.get("ids", [])]
-        log(f"  Steam kommende Spiele Seite {seite + 1}: {len(neu)}")
-        ids += neu
-        if len(neu) < 1000:
-            break
-    return list(dict.fromkeys(ids))
+        listen.append([i["appid"] for i in r.get("ids", [])])
+        log(f"  Steam beliebt (Sortierung {sortierung}): {len(listen[-1])}")
+    gemischt = [a for paar in zip_longest(*listen) for a in paar if a]
+    return list(dict.fromkeys(gemischt))
 
 
 def steam_suche_ids():
@@ -130,7 +131,7 @@ def steam_suche_ids():
     ids = []
     for seite in range(STEAM_SUCHE_SEITEN):
         url = ("https://store.steampowered.com/search/results/?filter=comingsoon&infinite=1&count=100"
-               f"&start={seite * 100}&cc=de&l=german&category1=998")
+               f"&start={seite * STEAM_SUCHE_SCHRITT}&cc=de&l=german&category1=998")
         try:
             d = json.loads(hole(url, timeout=60))
         except Exception as ex:  # noqa: BLE001
@@ -141,8 +142,9 @@ def steam_suche_ids():
         time.sleep(PAUSE_STEAM)
         if len(neu) < 100:
             break
-    log(f"  Steam-Suche nach Datum: {len(ids)}")
-    return list(dict.fromkeys(ids))
+    ids = list(dict.fromkeys(ids))
+    log(f"  Steam-Suche nach Datum: {len(ids)} verschiedene")
+    return ids
 
 
 def steam_details(appids):
@@ -243,7 +245,11 @@ def steam_sammeln():
     tags = steam_tag_namen()
     beliebt = steam_kommende_ids()  # Reihenfolge = Beliebtheit auf Steam
     rang = {a: i + 1 for i, a in enumerate(beliebt)}
-    ids = list(dict.fromkeys(steam_suche_ids() + beliebt))
+    # Schon bekannte Spiele mit Termin immer mitprüfen, damit keins von einem Tag zum anderen verschwindet
+    heute = JETZT.astimezone(BERLIN).date().isoformat()
+    bekannt = [int(e["id"].rsplit("-", 1)[1]) for e in alte_daten()
+               if e["id"].startswith("steam-release-") and (e.get("datum") or "") >= heute]
+    ids = list(dict.fromkeys(steam_suche_ids() + beliebt + bekannt))
     items = steam_details(ids)
     nach_id = {x["appid"]: x for x in items}
     eintraege = [dict(steam_eintrag(x, tags, "release"), rang=rang.get(x["appid"])) for x in items

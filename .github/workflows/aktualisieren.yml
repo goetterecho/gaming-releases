@@ -17,7 +17,7 @@ jobs:
     timeout-minutes: 30
     environment:
       name: github-pages
-      url: ${{ steps.veroeffentlichen.outputs.page_url }}
+      url: ${{ steps.versuch1.outputs.page_url || steps.versuch2.outputs.page_url }}
     steps:
       - name: Passt die Uhrzeit (Sommer/Winter)?
         id: zeit
@@ -50,9 +50,21 @@ jobs:
         if: steps.zeit.outputs.los == 'ja'
         with:
           path: _site
-      - uses: actions/deploy-pages@v5
+      - name: Kurz warten (GitHub findet das Paket sonst manchmal noch nicht)
         if: steps.zeit.outputs.los == 'ja'
-        id: veroeffentlichen
+        run: sleep 20
+      - name: Veröffentlichen
+        id: versuch1
+        if: steps.zeit.outputs.los == 'ja'
+        continue-on-error: true
+        uses: actions/deploy-pages@v5
+      - name: Vor zweitem Versuch warten
+        if: steps.versuch1.outcome == 'failure'
+        run: sleep 60
+      - name: Veröffentlichen (2. Versuch)
+        id: versuch2
+        if: steps.versuch1.outcome == 'failure'
+        uses: actions/deploy-pages@v5
       - name: Stand notieren (hält den täglichen Lauf aktiv)
         if: steps.zeit.outputs.los == 'ja'
         continue-on-error: true
