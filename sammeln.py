@@ -24,8 +24,8 @@ from pathlib import Path
 ORDNER = Path(__file__).resolve().parent
 UA = {"User-Agent": "GamingReleasesViewer/0.1 (private Uebersicht)"}
 PAUSE_STEAM = 1.2          # Sekunden zwischen Steam-Anfragen (höflich bleiben)
-STEAM_SUCHE_SEITEN = 40    # je 100 kommende Spiele nach Datum (ca. 4-5 Wochen voraus)
-STEAM_SUCHE_SCHRITT = 75   # Seiten überlappen, weil Steam zwischen den Seiten Plätze tauscht
+STEAM_SUCHE_SEITEN = 28    # je 100 kommende Spiele nach Datum; ab 30 schnellen Abrufen bremst Steam
+STEAM_MERKEN_TAGE = 14     # Spiele ohne Termin so lange behalten, auch wenn Steam sie gerade nicht listet
 NEWS_TAGE = 30             # wie lange News-Einträge aufgehoben werden
 RELEASE_NACHLAUF_TAGE = 30 # erschienene Spiele noch so lange zeigen
 try:
@@ -131,7 +131,7 @@ def steam_suche_ids():
     ids = []
     for seite in range(STEAM_SUCHE_SEITEN):
         url = ("https://store.steampowered.com/search/results/?filter=comingsoon&infinite=1&count=100"
-               f"&start={seite * STEAM_SUCHE_SCHRITT}&cc=de&l=german&category1=998")
+               f"&start={seite * 100}&cc=de&l=german&category1=998")
         try:
             d = json.loads(hole(url, timeout=60))
         except Exception as ex:  # noqa: BLE001
@@ -245,14 +245,32 @@ def steam_sammeln():
     tags = steam_tag_namen()
     beliebt = steam_kommende_ids()  # Reihenfolge = Beliebtheit auf Steam
     rang = {a: i + 1 for i, a in enumerate(beliebt)}
-    # Schon bekannte Spiele mit Termin immer mitprüfen, damit keins von einem Tag zum anderen verschwindet
-    heute = JETZT.astimezone(BERLIN).date().isoformat()
-    bekannt = [int(e["id"].rsplit("-", 1)[1]) for e in alte_daten()
-               if e["id"].startswith("steam-release-") and (e.get("datum") or "") >= heute]
-    ids = list(dict.fromkeys(steam_suche_ids() + beliebt + bekannt))
+    # Steams Listen wechseln von Abruf zu Abruf. Bekannte Spiele deshalb immer mitprüfen,
+    # damit keins von einem Tag zum anderen verschwindet.
+    tag = JETZT.astimezone(BERLIN).date()
+    heute = tag.isoformat()
+    grenze = (tag - dt.timedelta(days=STEAM_MERKEN_TAGE)).isoformat()
+    bekannt, gesehen = [], {}
+    for e in alte_daten():
+        if not e["id"].startswith("steam-release-"):
+            continue
+        appid = int(e["id"].rsplit("-", 1)[1])
+        zuletzt = e.get("gesehen") or heute
+        if (e["datum"] >= heute) if e.get("datum") else (zuletzt >= grenze):
+            bekannt.append(appid)
+            gesehen[appid] = zuletzt
+            if e.get("rang"):
+                rang.setdefault(appid, e["rang"])
+    gelistet = list(dict.fromkeys(steam_suche_ids() + beliebt))
+    gesehen.update((a, heute) for a in gelistet)
+    ids = list(dict.fromkeys(gelistet + bekannt))
+    log(f"  Steam: {len(gelistet)} gelistet, {len(ids) - len(gelistet)} weitere schon bekannt")
     items = steam_details(ids)
+    zu_alt = (tag - dt.timedelta(days=RELEASE_NACHLAUF_TAGE)).isoformat()
+    items = [x for x in items if (steam_datum(x)[0] or heute) >= zu_alt]  # längst erschienen: raus
     nach_id = {x["appid"]: x for x in items}
-    eintraege = [dict(steam_eintrag(x, tags, "release"), rang=rang.get(x["appid"])) for x in items
+    eintraege = [dict(steam_eintrag(x, tags, "release"), rang=rang.get(x["appid"]),
+                      gesehen=gesehen.get(x["appid"])) for x in items
                  if x.get("type", 0) == 0 and (x.get("name") or "").strip()]
     # Playtests + Demos der kommenden Spiele
     extra, eltern_von = [], {}
@@ -612,7 +630,7 @@ def main():
     (ORDNER / "data.json").write_text(json.dumps(daten, ensure_ascii=False, separators=(",", ":")),
                                       encoding="utf-8")
     # Für die Seite: leere Felder weglassen (kleinere Datei fürs Handy)
-    schlank = dict(daten, eintraege=[{k: v for k, v in e.items() if v not in (None, "", [], False)}
+    schlank = dict(daten, eintraege=[{k: v for k, v in e.items() if k != "gesehen" and v not in (None, "", [], False)}
                                      for e in eintraege])
     text = json.dumps(schlank, ensure_ascii=False, separators=(",", ":"))
     (ORDNER / "data.js").write_text("window.GAMING_DATEN=" + text + ";\n", encoding="utf-8")
