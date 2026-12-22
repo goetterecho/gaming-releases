@@ -291,8 +291,7 @@ FEEDS = [  # (Name, URL, Plattform-Hinweis, nur_passende)
     ("IndieGamesPlus", "https://indiegamesplus.com/feed/", [], True),
     ("Rogueliker", "https://rogueliker.com/feed/", [], True),
     ("itch.io Featured", "https://itch.io/feed/featured.xml", ["PC"], False),
-    ("GameStar", "https://www.gamestar.de/news/rss/news.rss", [], True),
-    ("GamePro", "https://www.gamepro.de/rss/gamepro.rss", [], True),
+    # GameStar + GamePro: sperren automatische Abrufe von GitHub (403), daher nicht dabei
     ("PC Games", "https://www.pcgames.de/feed.cfm?menu_alias=home/", [], True),
     ("Mein-MMO", "https://mein-mmo.de/feed/", [], True),
 ]
