@@ -26,6 +26,7 @@ UA = {"User-Agent": "GamingReleasesViewer/0.1 (private Uebersicht)"}
 PAUSE_STEAM = 1.2          # Sekunden zwischen Steam-Anfragen (höflich bleiben)
 STEAM_SUCHE_SEITEN = 28    # je 100 kommende Spiele nach Datum; ab 30 schnellen Abrufen bremst Steam
 STEAM_MERKEN_TAGE = 14     # Spiele ohne Termin so lange behalten, auch wenn Steam sie gerade nicht listet
+STEAM_MERKEN_MAX = 3000    # höchstens so viele davon (beliebte zuerst), damit die Seite am Handy flott bleibt
 NEWS_TAGE = 30             # wie lange News-Einträge aufgehoben werden
 RELEASE_NACHLAUF_TAGE = 30 # erschienene Spiele noch so lange zeigen
 try:
@@ -250,20 +251,22 @@ def steam_sammeln():
     tag = JETZT.astimezone(BERLIN).date()
     heute = tag.isoformat()
     grenze = (tag - dt.timedelta(days=STEAM_MERKEN_TAGE)).isoformat()
-    bekannt, gesehen = [], {}
+    bekannt, ohne_termin, gesehen = [], [], {}
     for e in alte_daten():
         if not e["id"].startswith("steam-release-"):
             continue
         appid = int(e["id"].rsplit("-", 1)[1])
         zuletzt = e.get("gesehen") or heute
         if (e["datum"] >= heute) if e.get("datum") else (zuletzt >= grenze):
-            bekannt.append(appid)
+            (bekannt if e.get("datum") else ohne_termin).append(appid)
             gesehen[appid] = zuletzt
             if e.get("rang"):
                 rang.setdefault(appid, e["rang"])
     gelistet = list(dict.fromkeys(steam_suche_ids() + beliebt))
     gesehen.update((a, heute) for a in gelistet)
-    ids = list(dict.fromkeys(gelistet + bekannt))
+    schon = set(gelistet)
+    ohne_termin = sorted((a for a in ohne_termin if a not in schon), key=lambda a: rang.get(a, 10**9))
+    ids = list(dict.fromkeys(gelistet + bekannt + ohne_termin[:STEAM_MERKEN_MAX]))
     log(f"  Steam: {len(gelistet)} gelistet, {len(ids) - len(gelistet)} weitere schon bekannt")
     items = steam_details(ids)
     zu_alt = (tag - dt.timedelta(days=RELEASE_NACHLAUF_TAGE)).isoformat()
