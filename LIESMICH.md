@@ -14,6 +14,7 @@ Private Web-App für kommende Spiele, geschützt mit einem Passwort. Filter nach
 | `huelle.html` | das Eingabefeld für das Passwort |
 | `sammeln.py` | holt die Daten von Wikidata |
 | `verschluesseln.mjs` | verschlüsselt Seite + Daten zu einer Datei |
+| `start.html` | verschlüsseltes Startpaket, nur für die allererste Veröffentlichung |
 | `salz.txt` | Zusatzwert für die Verschlüsselung, kein Geheimnis |
 | `QUELLEN_RECHTE.md` | welche Quellen erlaubt sind, mit Belegen |
 | `.github/workflows/aktualisieren.yml` | täglicher Lauf um 05:00 Uhr (Berlin) |
@@ -30,4 +31,4 @@ Neues Passwort (mindestens sechs Wörter ohne Umlaute) in die lokale Passwort-Da
 - Je Spiel wird nur ein Termin gezeigt, der nächste kommende. Ist es gerade erschienen und kommt später noch für eine andere Plattform, steht nur der spätere Termin da.
 - Der Lauf startet bei GitHub oft etwas später als 05:00 Uhr.
 - „Neu eingetragen“ füllt sich erst ab dem zweiten täglichen Lauf.
-- Ist Wikidata überlastet, bleibt der Stand vom Vortag online.
+- Hängen die Wikidata-Server hinterher, wartet der Lauf bis zu 40 Minuten und gibt dann auf. Online bleibt der letzte Stand; das kann auch mehrere Tage hintereinander passieren.

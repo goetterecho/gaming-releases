@@ -20,7 +20,7 @@ AUSGABE = "daten_klar.json"
 ALT = "alt_klar.json"      # entschlüsselter Stand des letzten Laufs (nur für "neu eingetragen")
 RUECKBLICK = 30            # Tage
 VORAUS = 3                 # Jahre; filtert Unsinnsdaten wie "Jahr 6969"
-GEDULD = {"maxlag": 40}    # so viele Minuten insgesamt auf überlastete Server warten
+GEDULD = {"maxlag": int(os.environ.get("WARTEN_MINUTEN") or 40)}    # so viele Minuten insgesamt auf überlastete Server warten
 MINDESTENS = 100           # weniger = Störung, dann bleibt die alte Seite online
 TYPEN = {
     "Q7889": "",              # Computerspiel

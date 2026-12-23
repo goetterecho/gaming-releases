@@ -6,6 +6,10 @@ on:
     - cron: "0 3 * * *"   # 05:00 Sommerzeit
     - cron: "0 4 * * *"   # 05:00 Winterzeit
   workflow_dispatch:
+    inputs:
+      warten:
+        description: So viele Minuten höchstens auf überlastete Wikidata-Server warten
+        default: "40"
 permissions:
   contents: write
   pages: write
@@ -47,13 +51,20 @@ jobs:
           node verschluesseln.mjs verlauf alt.html
       - name: Neue Daten von Wikidata holen
         if: steps.zeit.outputs.los == 'ja'
-        run: python -X utf8 sammeln.py
+        env:
+          WARTEN_MINUTEN: ${{ inputs.warten }}
+        run: |
+          if python -X utf8 sammeln.py; then exit 0; fi
+          # Nur solange noch nie eine verschlüsselte Seite online war: fertiges (verschlüsseltes) Startpaket nehmen
+          if [ -f alt_klar.json ] || grep -q 'var PAKET = {' alt.html; then exit 1; fi
+          mkdir -p _site && cp start.html _site/index.html
       - name: Verschlüsseln
         if: steps.zeit.outputs.los == 'ja'
         env:
           SEITEN_PASSWORT: ${{ secrets.SEITEN_PASSWORT }}
         run: |
-          node verschluesseln.mjs bauen
+          if [ -f daten_klar.json ]; then node verschluesseln.mjs bauen; fi
+          grep -q 'var PAKET = {' _site/index.html
           test "$(ls _site)" = "index.html"
       - uses: actions/upload-pages-artifact@v5
         if: steps.zeit.outputs.los == 'ja'
