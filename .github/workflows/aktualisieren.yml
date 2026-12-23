@@ -15,7 +15,7 @@ concurrency:
 jobs:
   seite:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
     environment:
       name: github-pages
       url: ${{ steps.versuch1.outputs.page_url || steps.versuch2.outputs.page_url }}

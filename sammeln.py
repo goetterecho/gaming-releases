@@ -20,6 +20,7 @@ AUSGABE = "daten_klar.json"
 ALT = "alt_klar.json"      # entschlüsselter Stand des letzten Laufs (nur für "neu eingetragen")
 RUECKBLICK = 30            # Tage
 VORAUS = 3                 # Jahre; filtert Unsinnsdaten wie "Jahr 6969"
+GEDULD = {"maxlag": 40}    # so viele Minuten insgesamt auf überlastete Server warten
 MINDESTENS = 100           # weniger = Störung, dann bleibt die alte Seite online
 TYPEN = {
     "Q7889": "",              # Computerspiel
@@ -35,13 +36,20 @@ MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August"
 
 
 def hole(url, versuche=8):
-    for nr in range(versuche):
+    nr = 0
+    while True:
+        nr += 1
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers=KENNUNG), timeout=90) as r:
                 d = json.load(r)
             if d.get("error", {}).get("code") != "maxlag":
                 return d
-            warten = 15
+            # Server überlastet: Wikidata bittet Programme, dann einfach zu warten (Manual:Maxlag_parameter)
+            nr -= 1
+            GEDULD["maxlag"] -= 1
+            if GEDULD["maxlag"] < 0:
+                break
+            warten = 60
         except urllib.error.HTTPError as e:
             if e.code not in (429, 500, 502, 503, 504):
                 raise
@@ -52,7 +60,7 @@ def hole(url, versuche=8):
             warten = max(warten, 75)       # Begrenzung respektieren, nie schneller nachfragen
         except (OSError, http.client.HTTPException, json.JSONDecodeError):
             warten = 75
-        if nr == versuche - 1 or warten > 600:
+        if nr == versuche or warten > 600:
             break
         print(f"Wikidata ausgelastet, warte {warten} s", flush=True)
         time.sleep(warten)
