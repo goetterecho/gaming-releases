@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="data:,">
+<title>Private Seite</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; padding: 16px;
+         background: #111318; color: #e8eaf0; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  form { width: 100%; max-width: 380px; background: #1a1d24; border: 1px solid #2e3340; border-radius: 14px; padding: 22px; }
+  h1 { font-size: 20px; margin: 0 0 14px; }
+  label { display: block; font-size: 14px; }
+  .feld { display: flex; gap: 6px; margin: 6px 0 14px; }
+  #passwort { flex: 1; min-width: 0; padding: 12px; font-size: 16px; border-radius: 9px; border: 1px solid #3a4050; background: #111318; color: inherit; }
+  button { min-height: 46px; padding: 0 14px; font-size: 16px; border-radius: 9px; border: 1px solid #3a4050; background: #232731; color: inherit; cursor: pointer; }
+  #los { width: 100%; background: #5aa9ff; border-color: #5aa9ff; color: #0b0d12; font-weight: 700; }
+  #los:disabled { opacity: .6; }
+  .merken { display: flex; align-items: center; gap: 9px; min-height: 44px; margin-bottom: 8px; }
+  .merken input { width: 21px; height: 21px; }
+  #meldung { min-height: 1.5em; margin: 10px 0 0; font-size: 14px; color: #ffb4a8; }
+</style>
+</head>
+<body>
+<form id="tuer">
+  <h1>🔒 Private Seite</h1>
+  <label for="passwort">Passwort</label>
+  <div class="feld">
+    <input id="passwort" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+    <button type="button" id="zeigen" aria-label="Passwort anzeigen">👁</button>
+  </div>
+  <label class="merken"><input type="checkbox" id="merken" checked> Auf diesem Gerät merken</label>
+  <button id="los" type="submit">Öffnen</button>
+  <p id="meldung" role="status"></p>
+</form>
+<script>
+(function () {
+  "use strict";
+  var PAKET = /*PAKET*/null;
+  var $ = function (id) { return document.getElementById(id); };
+  function bytes(s) { return Uint8Array.from(atob(s), function (c) { return c.charCodeAt(0); }); }
+
+  // Gemerkt wird nur ein nicht auslesbarer Schlüssel (IndexedDB), nie das Passwort selbst.
+  function speicher(modus, tu) {
+    return new Promise(function (ok, nein) {
+      var a = indexedDB.open("private-seite", 1);
+      a.onupgradeneeded = function () { a.result.createObjectStore("s"); };
+      a.onerror = function () { nein(a.error); };
+      a.onsuccess = function () {
+        var db = a.result, t = db.transaction("s", modus), r = tu(t.objectStore("s"));
+        t.oncomplete = function () { db.close(); ok(r.result); };
+        t.onerror = t.onabort = function () { db.close(); nein(t.error); };
+      };
+    });
+  }
+  async function ableiten(p) {
+    var roh = await crypto.subtle.importKey("raw", new TextEncoder().encode(p), "PBKDF2", false, ["deriveKey"]);
+    return crypto.subtle.deriveKey({ name: "PBKDF2", hash: "SHA-256", salt: bytes(PAKET.salz), iterations: PAKET.runden },
+      roh, { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  }
+  async function entschluesseln(k) {
+    return new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: bytes(PAKET.iv) }, k, bytes(PAKET.inhalt)));
+  }
+  function oeffnen(html) { document.open(); document.write(html); document.close(); }
+
+  $("zeigen").onclick = function () {
+    var an = $("passwort").type === "password";
+    $("passwort").type = an ? "text" : "password";
+    this.setAttribute("aria-label", an ? "Passwort verbergen" : "Passwort anzeigen");
+  };
+  $("tuer").onsubmit = async function (ev) {
+    ev.preventDefault();
+    $("los").disabled = true; $("meldung").textContent = "Einen Moment …";
+    // Groß/klein, Bindestriche und doppelte Leerzeichen sind egal
+    var p = $("passwort").value.toLowerCase().replace(/[^a-z]+/g, " ").trim(), k, html;
+    try { k = await ableiten(p); html = await entschluesseln(k); }
+    catch (e) {
+      $("meldung").textContent = window.crypto && crypto.subtle ? "Das Passwort stimmt nicht." : "Dieser Browser ist zu alt für die Seite.";
+      $("los").disabled = false; $("passwort").focus(); return;
+    }
+    if ($("merken").checked) { try { await speicher("readwrite", function (s) { return s.put(k, "k"); }); } catch (e) {} }
+    oeffnen(html);
+  };
+  (async function () {
+    try {
+      var k = await speicher("readonly", function (s) { return s.get("k"); });
+      if (!k) return;
+      var html;
+      try { html = await entschluesseln(k); }
+      catch (e) { await speicher("readwrite", function (s) { return s.delete("k"); }); return; }
+      oeffnen(html);
+    } catch (e) {}
+  })();
+})();
+</script>
+</body>
+</html>

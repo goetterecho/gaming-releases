@@ -1,26 +1,33 @@
 # 🎮 Gaming-Releases – Übersicht
 
-Web-App: kommende Spiele, Demos, Playtests, Betas, Alphas und Ankündigungen, Filter nach Art, Genre, Zeitraum, Plattform.
+Private Web-App für kommende Spiele, geschützt mit einem Passwort. Filter nach Art, Genre, Zeitraum und Plattform.
 
-## Benutzen (lokal, auf dem eigenen PC)
-- **Ansehen:** `index.html` doppelklicken (läuft im Browser, auch ohne Server).
-- **Neue Daten holen:** `Daten aktualisieren.bat` doppelklicken (ca. 3–4 Min.), danach Seite neu laden.
+## Benutzen
+1. Seite im Browser öffnen (PC oder Handy).
+2. Passwort eintippen: sechs Wörter. Groß/klein, Leerzeichen oder Bindestriche sind egal.
+3. „Auf diesem Gerät merken“ anlassen, dann fragt die Seite dort normalerweise nicht mehr. Manche Browser vergessen das nach längerer Pause. „Abmelden“ löscht es wieder.
 
 ## Dateien
 | Datei | Was |
 |---|---|
-| `index.html` | die Seite (alles in einer Datei, keine fremden Bibliotheken) |
-| `sammeln.py` | holt die Daten (nur Python-Standardbibliothek, nichts installieren) |
-| `data.js` / `data.json` | die gesammelten Daten (data.json = Verlauf für den nächsten Lauf) |
-| `.github/workflows/aktualisieren.yml` | täglicher Lauf auf GitHub um 05:00 Uhr (Berlin): Daten holen + Seite veröffentlichen |
+| `seite.html` | die eigentliche Seite (noch ohne Daten) |
+| `huelle.html` | das Eingabefeld für das Passwort |
+| `sammeln.py` | holt die Daten von Wikidata |
+| `verschluesseln.mjs` | verschlüsselt Seite + Daten zu einer Datei |
+| `salz.txt` | Zusatzwert für die Verschlüsselung, kein Geheimnis |
+| `QUELLEN_RECHTE.md` | welche Quellen erlaubt sind, mit Belegen |
+| `.github/workflows/aktualisieren.yml` | täglicher Lauf um 05:00 Uhr (Berlin) |
 
-## Datenquellen (alle ohne Konto/Schlüssel)
-- **Steam:** Suche „Demnächst“ (nach Datum, ca. 4–5 Wochen voraus, rund 3.000 Spiele) + ca. 2.000 beliebteste kommende Spiele; Details, Genres (Steam-Tags, deutsch), Demos und Playtests (Steam-Verknüpfung „related_items“). Inoffizielle Store-Schnittstellen, können sich ändern.
-- **22 News-Feeds (RSS):** Alpha Beta Gamer, MassivelyOP, MMORPG.com, Gematsu, Siliconera, PC Gamer, Rock Paper Shotgun, Eurogamer, IGN, GameSpot, GamesRadar, PlayStation Blog, Xbox Wire, Nintendo Life, Push Square, Pure Xbox, IndieGamesPlus, Rogueliker, itch.io Featured, PC Games, Mein-MMO. Nur Artikel, deren Überschrift nach Alpha/Beta/Playtest/Demo/Release/Ankündigung klingt (Tests, Guides, Deals, Filme raus).
-- **YouTube:** Feeds von 22 offiziellen Kanälen (IGN, PlayStation, Xbox, Nintendo, Ubisoft, Devolver, Game Awards …) → direkter Trailer-Link, wenn der Spielname im Videotitel steht. Sonst Knopf „Trailer suchen“ (YouTube-Suche).
+Das Passwort und die unverschlüsselten Daten liegen nie in diesem Projekt. Der tägliche Lauf bekommt das Passwort aus dem GitHub-Secret `SEITEN_PASSWORT`.
+
+## Passwort ändern
+Neues Passwort (mindestens sechs Wörter ohne Umlaute) in die lokale Passwort-Datei und ins Secret eintragen, in `salz.txt` einen neuen Zufallswert setzen, dann den Lauf einmal starten. Alte, schon heruntergeladene Fassungen bleiben mit dem alten Passwort lesbar.
 
 ## Bekannte Grenzen
-- Steam-Spiele mit festem Datum: weitgehend vollständig nur ca. 4–5 Wochen voraus (Steam tauscht beim Blättern Plätze, einzelne können fehlen); weiter weg nur die beliebten.
-- „Letzte 14 Tage (neu)“ wird erst nach einigen Tagen mit täglichen Läufen aussagekräftig (am ersten Tag ist alles „neu“).
-- News ohne erkanntes Spiel haben kein Genre → fallen beim Genre-Filter raus.
-- Nintendo/Epic haben keinen offenen News-Feed; Konsolen-News kommen über Nintendo Life, Push Square, Pure Xbox.
+- Einzige Quelle ist Wikidata, von Freiwilligen gepflegt. Am 23.12.2026: 688 Einträge, davon 541 kommende Spiele, 190 mit festem Tag.
+- Alphas, Betas, Playtests und Demos gibt es dort praktisch nicht. Auch News fehlen bewusst.
+- „Neue Version / Plattform“ heißt: Das Spiel hatte vorher schon einen anderen Termin, z. B. auf einer anderen Konsole.
+- Je Spiel wird nur ein Termin gezeigt, der nächste kommende. Ist es gerade erschienen und kommt später noch für eine andere Plattform, steht nur der spätere Termin da.
+- Der Lauf startet bei GitHub oft etwas später als 05:00 Uhr.
+- „Neu eingetragen“ füllt sich erst ab dem zweiten täglichen Lauf.
+- Ist Wikidata überlastet, bleibt der Stand vom Vortag online.

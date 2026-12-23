@@ -1,8 +1,11 @@
 __pycache__/
 *.bat
 vorschau/
+_site/
+archiv_lokal/
 data.js
 data.json
-_site/
 alt.json
-archiv_lokal/
+*_klar.json
+alt.html
+*asswort*
