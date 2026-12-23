@@ -1,12 +1,9 @@
-# Holt jeden Tag um 05:00 Uhr (Berlin) neue Daten und veröffentlicht die Seite.
+# Umbau: veröffentlicht nur die Hinweis-Seite, ruft keine Daten ab, kein Zeitplan.
 name: Daten aktualisieren
 on:
-  schedule:
-    - cron: "0 3 * * *"   # 05:00 Sommerzeit
-    - cron: "0 4 * * *"   # 05:00 Winterzeit
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
   pages: write
   id-token: write
 concurrency:
@@ -14,64 +11,14 @@ concurrency:
 jobs:
   seite:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 10
     environment:
       name: github-pages
-      url: ${{ steps.versuch1.outputs.page_url || steps.versuch2.outputs.page_url }}
     steps:
-      - name: Passt die Uhrzeit (Sommer/Winter)?
-        id: zeit
-        env:
-          PLAN: ${{ github.event.schedule }}
-        run: |
-          versatz=$(TZ=Europe/Berlin date +%z)
-          los=ja
-          if [ "$PLAN" = "0 3 * * *" ] && [ "$versatz" != "+0200" ]; then los=nein; fi
-          if [ "$PLAN" = "0 4 * * *" ] && [ "$versatz" != "+0100" ]; then los=nein; fi
-          echo "los=$los" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v7
-        if: steps.zeit.outputs.los == 'ja'
-      - uses: actions/setup-python@v7
-        if: steps.zeit.outputs.los == 'ja'
-        with:
-          python-version: "3.12"
-      - name: Bisherige Daten holen (Verlauf)
-        if: steps.zeit.outputs.los == 'ja'
-        run: |
-          url="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/data.json"
-          if curl -fsSL --retry 3 "$url" -o alt.json; then mv alt.json data.json; else echo "Noch kein Verlauf online"; fi
-      - name: Neue Daten sammeln
-        if: steps.zeit.outputs.los == 'ja'
-        run: |
-          python -X utf8 sammeln.py
-          mkdir -p _site
-          cp index.html data.js data.json _site/
+      - run: mkdir _site && cp index.html _site/
       - uses: actions/upload-pages-artifact@v5
-        if: steps.zeit.outputs.los == 'ja'
         with:
           path: _site
-      - name: Kurz warten (GitHub findet das Paket sonst manchmal noch nicht)
-        if: steps.zeit.outputs.los == 'ja'
-        run: sleep 20
-      - name: Veröffentlichen
-        id: versuch1
-        if: steps.zeit.outputs.los == 'ja'
-        continue-on-error: true
-        uses: actions/deploy-pages@v5
-      - name: Vor zweitem Versuch warten
-        if: steps.versuch1.outcome == 'failure'
-        run: sleep 60
-      - name: Veröffentlichen (2. Versuch)
-        id: versuch2
-        if: steps.versuch1.outcome == 'failure'
-        uses: actions/deploy-pages@v5
-      - name: Stand notieren (hält den täglichen Lauf aktiv)
-        if: steps.zeit.outputs.los == 'ja'
-        continue-on-error: true
-        run: |
-          date -u +%F > stand.txt
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add stand.txt
-          git commit -m "Stand $(date -u +%F)" || exit 0
-          git push
+      - run: sleep 20
+      - uses: actions/deploy-pages@v5
