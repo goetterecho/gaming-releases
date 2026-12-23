@@ -50,6 +50,8 @@ def hole(url, versuche=8):
             if GEDULD["maxlag"] < 0:
                 break
             warten = 60
+            art = d["error"]
+            print("Rückstand:", art.get("lag"), "s · Art:", art.get("type"), "·", art.get("host"), flush=True)
         except urllib.error.HTTPError as e:
             if e.code not in (429, 500, 502, 503, 504):
                 raise
